@@ -1,0 +1,6 @@
+DHT20
+PubSubClient
+adafruit/Adafruit NeoPixel@^1.15.1
+tanakamasayuki/TensorFlowLite_ESP32@1.0.0
+LCD
+https://github.com/me-no-dev/ESPAsyncWebServer.git
