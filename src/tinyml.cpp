@@ -1,4 +1,5 @@
 #include "tinyml.h"
+#include "task_webserver.h"
 
 // Globals, for the convenience of one-shot setup.
 namespace
@@ -46,32 +47,49 @@ void setupTinyML()
 
 void tiny_ml_task(void *pvParameters)
 {
-
     setupTinyML();
+
+    if (interpreter == nullptr || input == nullptr || output == nullptr)
+    {
+        Serial.println("TinyML setup failed!");
+        vTaskDelete(NULL);
+    }
+
     SensorData data;
 
     while (1)
     {
-
-        // Prepare input data (e.g., sensor readings)
-        // For a simple example, let's assume a single float input
-        
-        xQueuePeek(sensorQueue, &data, 0);
-        input->data.f[0] = data.temperature;
-        input->data.f[1] = data.humidity;
-
-        // Run inference
-        TfLiteStatus invoke_status = interpreter->Invoke();
-        if (invoke_status != kTfLiteOk)
+        if (xQueuePeek(sensorQueue, &data, 0) == pdTRUE)
         {
-            error_reporter->Report("Invoke failed");
-            return;
-        }
+            input->data.f[0] = data.temperature;
+            input->data.f[1] = data.humidity;
 
-        // Get and process output
-        float result = output->data.f[0];
-        Serial.print("Inference result: ");
-        Serial.println(result);
+            TfLiteStatus invoke_status = interpreter->Invoke();
+
+            if (invoke_status != kTfLiteOk)
+            {
+                error_reporter->Report("Invoke failed");
+                vTaskDelay(5000);
+                continue;
+            }
+
+            anomalyScore = output->data.f[0];
+            anomalyDetected = anomalyScore > 0.5;
+
+            Serial.print("Temperature: ");
+            Serial.println(data.temperature);
+
+            Serial.print("Humidity: ");
+            Serial.println(data.humidity);
+
+            Serial.print("Anomaly score: ");
+            Serial.println(anomalyScore);
+
+            Serial.print("AI result: ");
+            Serial.println(anomalyDetected ? "ANOMALY" : "NORMAL");
+
+            xSemaphoreGive(xLcdSemaphore);
+        }
 
         vTaskDelay(5000);
     }

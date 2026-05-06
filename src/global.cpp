@@ -25,3 +25,6 @@ SystemState currentState = NORMAL;
 
 bool ledAutoEnabled = true;
 bool neoAutoEnabled = true;
+
+bool anomalyDetected = false;
+float anomalyScore = 0.0;

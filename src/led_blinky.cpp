@@ -57,3 +57,37 @@ void led_blinky2(void *pvParameters) {
     }
   }
 }
+
+void setupTrafficLight() {
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_YELLOW, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_YELLOW, LOW);
+  digitalWrite(LED_RED, LOW);
+}
+
+void setTrafficLight(String state) {
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_YELLOW, LOW);
+  digitalWrite(LED_RED, LOW);
+
+  state.toUpperCase();
+
+  if (state == "GREEN") {
+    digitalWrite(LED_GREEN, HIGH);
+    Serial.println("Traffic light: GREEN");
+  }
+  else if (state == "YELLOW") {
+    digitalWrite(LED_YELLOW, HIGH);
+    Serial.println("Traffic light: YELLOW");
+  }
+  else if (state == "RED") {
+    digitalWrite(LED_RED, HIGH);
+    Serial.println("Traffic light: RED");
+  }
+  else {
+    Serial.println("Traffic light: OFF");
+  }
+}

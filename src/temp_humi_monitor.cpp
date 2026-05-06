@@ -10,6 +10,9 @@ void lcd_display_task(void *pvParameters) {
 
     SensorData data;
 
+    static bool showAI = false;
+    static unsigned long lastSwitch = 0;
+
     while (1) {
         if (xSemaphoreTake(xLcdSemaphore, portMAX_DELAY) == pdTRUE) {
 
@@ -31,20 +34,32 @@ void lcd_display_task(void *pvParameters) {
                 lcd.print(data.humidity, 1);
                 lcd.print("%");
 
+                if (millis() - lastSwitch > 3000) {
+                    showAI = !showAI;
+                    lastSwitch = millis();
+                }
+
                 lcd.setCursor(0, 1);
 
-                switch (currentState) {
-                    case NORMAL:
-                        lcd.print("Status: NORMAL");
-                        break;
+                if (showAI) {
+                    lcd.print("AI:");
+                    lcd.print(anomalyDetected ? "ANOMALY " : "NORMAL  ");
+                }
+                else {
+                    lcd.print("S:");
+                    switch (currentState) {
+                        case NORMAL:
+                            lcd.print("NORMAL  ");
+                            break;
 
-                    case WARNING:
-                        lcd.print("Status: WARNING");
-                        break;
+                        case WARNING:
+                            lcd.print("WARNING ");
+                            break;
 
-                    case CRITICAL:
-                        lcd.print("Status: CRITICAL");
-                        break;
+                        case CRITICAL:
+                            lcd.print("CRITICAL");
+                            break;
+                    }
                 }
             }
         }

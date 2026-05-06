@@ -1,9 +1,10 @@
 #include "coreiot.h"
+#include "led_blinky.h"
 
 // ----------- CONFIGURE THESE! -----------
-const char* coreIOT_Server = "10.235.76.226";  
-const char* coreIOT_Token = "g7drm1amhd3dchr379xu";   // Device Access Token
-const int   mqttPort = 1883;
+// const char* coreIOT_Server = "10.235.76.226";  
+// const char* coreIOT_Token = "g7drm1amhd3dchr379xu";   // Device Access Token
+// const int   mqttPort = 1883;
 // ----------------------------------------
 
 WiFiClient espClient;
@@ -19,7 +20,7 @@ void reconnect() {
     String clientId = "ESP32Client-";
     clientId += String(random(0xffff), HEX);
 
-    if (client.connect(clientId.c_str())) {
+    if (client.connect(clientId.c_str(), CORE_IOT_TOKEN.c_str(), NULL)) {
         
       Serial.println("connected to CoreIOT Server!");
       client.subscribe("v1/devices/me/rpc/request/+");
@@ -58,24 +59,31 @@ void callback(char* topic, byte* payload, unsigned int length) {
   }
 
   const char* method = doc["method"];
-  if (strcmp(method, "setStateLED") == 0) {
-    // Check params type (could be boolean, int, or string according to your RPC)
-    // Example: {"method": "setValueLED", "params": "ON"}
-    const char* params = doc["params"];
 
-    if (strcmp(params, "ON") == 0) {
-      Serial.println("Device turned ON.");
-      //TODO
-
-    } else {   
-      Serial.println("Device turned OFF.");
-      //TODO
-
-    }
-  } else {
-    Serial.print("Unknown method: ");
-    Serial.println(method);
+  if (method == NULL) {
+    Serial.println("RPC method is missing!");
+    return;
   }
+
+  if (strcmp(method, "setStateLED") == 0) {
+    String state = "";
+
+    if (doc["params"].is<const char*>()) {
+      state = doc["params"].as<String>();
+    }
+    else if (doc["params"]["state"].is<const char*>()) {
+      state = doc["params"]["state"].as<String>();
+    }
+
+    Serial.print("Received LED state from RuleChain: ");
+    Serial.println(state);
+
+#if DEVICE_ROLE == NODE_ACTUATOR
+    setTrafficLight(state);
+#else
+    Serial.println("This is sensor node, ignore LED RPC.");
+#endif
+}
 }
 
 
@@ -98,6 +106,10 @@ void setup_coreiot(){
     Serial.print(".");
   }
 
+  if (CORE_IOT_SERVER.isEmpty() || CORE_IOT_TOKEN.isEmpty() || CORE_IOT_PORT.isEmpty()) {
+    Serial.println("CoreIOT config is missing!");
+    vTaskDelete(NULL);
+  }
 
   Serial.println(" Connected!");
 
@@ -118,17 +130,28 @@ void coreiot_task(void *pvParameters){
         }
         client.loop();
 
-        // Read the latest sensor data from the queue
-        xQueuePeek(sensorQueue, &data, 0);
+#if DEVICE_ROLE == NODE_SENSOR
 
-        // Sample payload, publish to 'v1/devices/me/telemetry'
-        String payload = "{\"temperature\":" + String(data.temperature) +  ",\"humidity\":" + String(data.humidity) + "}";
-        
+        if (xQueuePeek(sensorQueue, &data, 0) == pdTRUE) {
+          String payload = "{\"temperature\":" + String(data.temperature, 1) +
+           ",\"humidity\":" + String(data.humidity, 1) +
+           ",\"anomalyScore\":" + String(anomalyScore, 3) +
+           ",\"anomalyDetected\":" + String(anomalyDetected ? "true" : "false") +
+           ",\"nodeRole\":\"sensor\"" +
+           "}";
+
+          client.publish("v1/devices/me/telemetry", payload.c_str());
+          Serial.println("Published payload: " + payload);
+        }
+
+#elif DEVICE_ROLE == NODE_ACTUATOR
+
+        String payload = "{\"nodeRole\":\"actuator\",\"status\":\"online\"}";
         client.publish("v1/devices/me/telemetry", payload.c_str());
+        Serial.println("Published actuator status: " + payload);
 
+#endif
 
-        
-        Serial.println("Published payload: " + payload);
-        vTaskDelay(10000);  // Publish every 10 seconds
+        vTaskDelay(10000);
     }
 }

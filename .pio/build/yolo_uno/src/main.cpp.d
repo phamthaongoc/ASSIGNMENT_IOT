@@ -227,12 +227,68 @@
  C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/MD5Builder.h \
  C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/esp_rom/include/esp_rom_md5.h \
  include/task_handler.h include/task_check_info.h include/task_wifi.h \
- include/task_webserver.h include/coreiot.h \
- lib/PubSubClient/PubSubClient.h include/task_toogle_boot.h \
- include/task_check_info.h include/task_wifi.h include/task_core_iot.h \
- lib/ThingsBoard/ThingsBoard.h lib/ThingsBoard/Constants.h \
- lib/ThingsBoard/Configuration.h lib/ThingsBoard/Vector.h \
- lib/ThingsBoard/Helper.h lib/ThingsBoard/ThingsBoardDefaultLogger.h \
+ include/task_webserver.h include/tinyml.h include/dht_anomaly_model.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/TensorFlowLite_ESP32.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/all_ops_resolver.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/compatibility.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_mutable_op_resolver.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/c/common.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/c/c_api_types.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/core/api/error_reporter.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/core/api/flatbuffer_conversions.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/schema/schema_generated.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/flatbuffers.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/array.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/base.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/stl_emulation.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/vector.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/buffer.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/buffer_ref.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/verifier.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/util.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/detached_buffer.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/allocator.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/default_allocator.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/flatbuffer_builder.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/string.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/struct.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/table.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/vector_downward.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/kernels/internal/compatibility.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/kernels/op_macros.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/debug_log.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/kernels/conv.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/c/builtin_op_data.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/kernels/internal/types.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/kernels/internal/runtime_shape.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/kernels/depthwise_conv.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/kernels/ethosu.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/kernels/fully_connected.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/kernels/micro_ops.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/kernels/softmax.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_op_resolver.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/core/api/op_resolver.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_error_reporter.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_interpreter.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/kernels/internal/tensor_ctypes.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_allocator.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/arena_allocator/simple_memory_allocator.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/arena_allocator/ibuffer_allocator.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/flatbuffer_utils.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/third_party/flatbuffers/flexbuffers.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/memory_planner/micro_memory_planner.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_context.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_graph.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_resource_variable.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_profiler.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/portable_type_to_tflitetype.h \
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/system_setup.h \
+ include/coreiot.h lib/PubSubClient/PubSubClient.h \
+ include/task_toogle_boot.h include/task_check_info.h include/task_wifi.h \
+ include/task_core_iot.h lib/ThingsBoard/ThingsBoard.h \
+ lib/ThingsBoard/Constants.h lib/ThingsBoard/Configuration.h \
+ lib/ThingsBoard/Vector.h lib/ThingsBoard/Helper.h \
+ lib/ThingsBoard/ThingsBoardDefaultLogger.h \
  lib/ThingsBoard/Shared_Attribute_Callback.h lib/ThingsBoard/Callback.h \
  lib/ThingsBoard/Attribute_Request_Callback.h \
  lib/ThingsBoard/RPC_Callback.h lib/ThingsBoard/RPC_Response.h \

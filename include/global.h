@@ -6,6 +6,11 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 
+#define NODE_SENSOR   1
+#define NODE_ACTUATOR 2
+
+#define DEVICE_ROLE NODE_ACTUATOR
+
 struct SensorData {
     float temperature;
     float humidity;
@@ -39,5 +44,8 @@ extern QueueHandle_t sensorQueue;
 
 extern bool ledAutoEnabled;
 extern bool neoAutoEnabled;
+
+extern bool anomalyDetected;
+extern float anomalyScore;
 
 #endif

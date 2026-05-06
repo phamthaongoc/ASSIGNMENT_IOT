@@ -234,4 +234,46 @@
  .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_resource_variable.h \
  .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/micro_profiler.h \
  .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/portable_type_to_tflitetype.h \
- .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/system_setup.h
+ .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/system_setup.h \
+ include/task_webserver.h \
+ .pio/libdeps/yolo_uno/ESPAsyncWebServer@src-8a740033305cb1c99d89b522d725653f/src/ESPAsyncWebServer.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/FS/src/FS.h \
+ .pio/libdeps/yolo_uno/AsyncTCP/src/AsyncTCP.h \
+ .pio/libdeps/yolo_uno/AsyncTCP/src/AsyncTCPVersion.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/IPv6Address.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/lwip/lwip/src/include/lwip/pbuf.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFi.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/Print.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiType.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiSTA.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiGeneric.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/esp_wifi/include/esp_smartconfig.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/wifi_provisioning/include/wifi_provisioning/manager.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/protocomm/include/common/protocomm.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/protocomm/include/security/protocomm_security.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/wifi_provisioning/include/wifi_provisioning/wifi_config.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiAP.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiScan.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiClient.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/Client.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiServer.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/Server.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiUdp.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/Udp.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/cbuf.h \
+ .pio/libdeps/yolo_uno/ESPAsyncWebServer@src-8a740033305cb1c99d89b522d725653f/src/literals.h \
+ .pio/libdeps/yolo_uno/ESPAsyncWebServer@src-8a740033305cb1c99d89b522d725653f/src/AsyncEventSource.h \
+ .pio/libdeps/yolo_uno/ESPAsyncWebServer@src-8a740033305cb1c99d89b522d725653f/src/AsyncWebSocket.h \
+ .pio/libdeps/yolo_uno/ESPAsyncWebServer@src-8a740033305cb1c99d89b522d725653f/src/WebHandlerImpl.h \
+ .pio/libdeps/yolo_uno/ESPAsyncWebServer@src-8a740033305cb1c99d89b522d725653f/src/WebResponseImpl.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/StreamString.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src/LittleFS.h \
+ lib/ArduinoJson/src/ArduinoJson.h lib/ArduinoJson/src/ArduinoJson.hpp \
+ lib/ArduinoJson/src/ArduinoJson/Configuration.hpp \
+ lib/ElegantOTA-master/src/ElegantOTA.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/stdlib_noniso.h \
+ lib/ElegantOTA-master/src/elop.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/Update/src/Update.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/MD5Builder.h \
+ C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/esp_rom/include/esp_rom_md5.h \
+ include/task_handler.h include/task_check_info.h include/task_wifi.h
