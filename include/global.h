@@ -9,7 +9,7 @@
 #define NODE_SENSOR   1
 #define NODE_ACTUATOR 2
 
-#define DEVICE_ROLE NODE_ACTUATOR
+#define DEVICE_ROLE NODE_SENSOR
 
 struct SensorData {
     float temperature;

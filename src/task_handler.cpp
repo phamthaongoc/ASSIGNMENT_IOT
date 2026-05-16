@@ -54,17 +54,18 @@ void handleWebSocketMessage(String message)
         CORE_IOT_SERVER = doc["value"]["server"].as<String>();
         CORE_IOT_PORT = doc["value"]["port"].as<String>();
 
-        Serial.println("📥 Nhận cấu hình từ WebSocket:");
-        Serial.println("SSID: " + WIFI_SSID);
-        Serial.println("PASS: " + WIFI_PASS);
-        Serial.println("TOKEN: " + CORE_IOT_TOKEN);
-        Serial.println("SERVER: " + CORE_IOT_SERVER);
-        Serial.println("PORT: " + CORE_IOT_PORT);
+        Serial.println("\n📥 ===== CONFIG RECEIVED FROM WEBFORM =====");
+        Serial.print("SSID: "); Serial.println(WIFI_SSID);
+        Serial.print("PASS length: "); Serial.println(WIFI_PASS.length());
+        Serial.print("TOKEN length: "); Serial.println(CORE_IOT_TOKEN.length());
+        Serial.print("SERVER: "); Serial.println(CORE_IOT_SERVER);
+        Serial.print("PORT: "); Serial.println(CORE_IOT_PORT);
+        Serial.println("==========================================");
 
-        // 👉 Gọi hàm lưu cấu hình
+        // Call save function - this will save to /info.dat and restart
         Save_info_File(WIFI_SSID, WIFI_PASS, CORE_IOT_TOKEN, CORE_IOT_SERVER, CORE_IOT_PORT);
 
-        // Phản hồi lại client (tùy chọn)
+        // Send confirmation to client (only if save was successful)
         String msg = "{\"status\":\"ok\",\"page\":\"setting_saved\"}";
         ws.textAll(msg);
     }

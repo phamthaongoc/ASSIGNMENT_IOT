@@ -1,4 +1,5 @@
 #include "task_webserver.h"
+#include "task_check_info.h"
 
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
@@ -9,12 +10,12 @@ void Webserver_sendata(String data)
 {
     if (ws.count() > 0)
     {
-        ws.textAll(data); // Gửi đến tất cả client đang kết nối
-        Serial.println("📤 Đã gửi dữ liệu qua WebSocket: " + data);
+        ws.textAll(data);
+        Serial.println("📤 WebSocket sent to " + String(ws.count()) + " client(s): " + data);
     }
     else
     {
-        Serial.println("⚠️ Không có client WebSocket nào đang kết nối!");
+        Serial.println("⚠️  No WebSocket clients connected (this is OK if not viewing dashboard)");
     }
 }
 

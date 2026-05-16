@@ -12,18 +12,24 @@
 #include "task_toogle_boot.h"
 #include "task_wifi.h"
 #include "task_webserver.h"
-#include "task_core_iot.h"
+// #include "task_core_iot.h"
 
 void setup()
 {
   Serial.begin(115200);
+  delay(500);
 
-
-Serial.print("Tick rate: ");
-Serial.println(configTICK_RATE_HZ);
-Serial.print("Tick period (ms): ");
-Serial.println(portTICK_PERIOD_MS);
-
+  Serial.println("\n\n");
+  Serial.println("╔════════════════════════════════════════╗");
+  Serial.println("║  🚀 YOLO UNO IOT Device Starting...    ║");
+  Serial.println("║  PlatformIO + ESP32 + CoreIOT          ║");
+  Serial.println("╚════════════════════════════════════════╝");
+  
+  Serial.print("⏱️  Tick rate: ");
+  Serial.print(configTICK_RATE_HZ);
+  Serial.print(" Hz, Tick period: ");
+  Serial.print(portTICK_PERIOD_MS);
+  Serial.println(" ms\n");
 
   sensorQueue = xQueueCreate(1, sizeof(SensorData));
 
@@ -34,13 +40,19 @@ Serial.println(portTICK_PERIOD_MS);
 
   if (sensorQueue == NULL || xTempSemaphore == NULL || 
     xHumiditySemaphore == NULL || xLcdSemaphore == NULL || xBinarySemaphoreInternet == NULL) {
-    Serial.println("Failed to create queue/semaphores!");
+    Serial.println("❌ Failed to create queue/semaphores!");
     while (1);
   }
 
-  check_info_File(0);
-#if DEVICE_ROLE == NODE_SENSOR
+  Serial.println("✅ All queues and semaphores created");
 
+  // Initialize config system
+  check_info_File(0);
+
+#if DEVICE_ROLE == NODE_SENSOR
+  Serial.println("\n🔷 Device Mode: SENSOR NODE");
+  Serial.println("📊 Starting sensor tasks (LED, NeoPixel, Temp/Humi, TinyML)...\n");
+  
   xTaskCreate(led_blinky2, "Task LED Blink", 2048, NULL, 2, NULL);
   xTaskCreate(neo_blinky2, "Task NEO Blink", 2048, NULL, 2, NULL);
   xTaskCreate(temp_humi_monitor2, "Task TEMP HUMI Monitor", 2048, NULL, 2, NULL);
@@ -49,27 +61,42 @@ Serial.println(portTICK_PERIOD_MS);
   xTaskCreate(coreiot_task, "CoreIOT Task", 4096, NULL, 2, NULL);
 
 #elif DEVICE_ROLE == NODE_ACTUATOR
-
+  Serial.println("\n🔴 Device Mode: ACTUATOR NODE");
+  Serial.println("🚦 Starting traffic light setup...\n");
+  
   setupTrafficLight();
   xTaskCreate(coreiot_task, "CoreIOT Task", 4096, NULL, 2, NULL);
 
 #endif
 
   xTaskCreate(Task_Toogle_BOOT, "Task_Toogle_BOOT", 4096, NULL, 2, NULL);
+  
+  Serial.println("✅ All tasks created and running!");
 }
 
 void loop()
 {
-  if (check_info_File(1))
+  // Check if config file was modified (for web-based config updates)
+  if (check_info_File(1))  // check=1 means "verify config"
   {
+    // Config exists and SSID is not empty
     if (!Wifi_reconnect())
     {
-      Webserver_stop();
+      Serial.println("⚠️  WiFi not connected yet, keeping webserver running for manual setup");
+      Webserver_reconnect();
     }
     else
     {
-      //CORE_IOT_reconnect();
+      // WiFi is connected, can stop webserver if needed
+      // But keep it running so user can change config anytime
+      Webserver_reconnect();
     }
   }
-  Webserver_reconnect();
+  else
+  {
+    // No config, must keep webserver running for initial setup
+    Webserver_reconnect();
+  }
+  
+  delay(5000);  // Check every 5 seconds
 }

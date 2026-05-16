@@ -284,23 +284,4 @@
  .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/portable_type_to_tflitetype.h \
  .pio/libdeps/yolo_uno/TensorFlowLite_ESP32/src/tensorflow/lite/micro/system_setup.h \
  include/coreiot.h lib/PubSubClient/PubSubClient.h \
- include/task_toogle_boot.h include/task_check_info.h include/task_wifi.h \
- include/task_core_iot.h lib/ThingsBoard/ThingsBoard.h \
- lib/ThingsBoard/Constants.h lib/ThingsBoard/Configuration.h \
- lib/ThingsBoard/Vector.h lib/ThingsBoard/Helper.h \
- lib/ThingsBoard/ThingsBoardDefaultLogger.h \
- lib/ThingsBoard/Shared_Attribute_Callback.h lib/ThingsBoard/Callback.h \
- lib/ThingsBoard/Attribute_Request_Callback.h \
- lib/ThingsBoard/RPC_Callback.h lib/ThingsBoard/RPC_Response.h \
- lib/ThingsBoard/Telemetry.h lib/ThingsBoard/RPC_Request_Callback.h \
- lib/ThingsBoard/Provision_Callback.h lib/ThingsBoard/OTA_Handler.h \
- lib/ThingsBoard/Callback_Watchdog.h lib/ThingsBoard/HashGenerator.h \
- C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/mbedtls/mbedtls/include/mbedtls/md.h \
- C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/mbedtls/port/include/mbedtls/esp_config.h \
- C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/mbedtls/mbedtls/include/mbedtls/config.h \
- C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/mbedtls/mbedtls/include/mbedtls/check_config.h \
- C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/mbedtls/port/include/esp_mem.h \
- C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/mbedtls/mbedtls/include/mbedtls/platform_util.h \
- lib/ThingsBoard/OTA_Update_Callback.h lib/ThingsBoard/IUpdater.h \
- lib/ThingsBoard/OTA_Failure_Response.h lib/ThingsBoard/IMQTT_Client.h \
- lib/ThingsBoard/Arduino_MQTT_Client.h lib/ArduinoHttpClient/HTTPClient.h
+ include/task_toogle_boot.h include/task_check_info.h include/task_wifi.h

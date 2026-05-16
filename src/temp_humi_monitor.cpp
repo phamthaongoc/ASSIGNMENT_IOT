@@ -1,7 +1,7 @@
 #include "temp_humi_monitor.h"
 
 DHT20 dht20;
-LiquidCrystal_I2C lcd(33, 16, 2);
+LiquidCrystal_I2C lcd(0x21, 16, 2);
 
 void lcd_display_task(void *pvParameters) {
     lcd.begin();
