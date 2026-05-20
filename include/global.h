@@ -45,6 +45,14 @@ extern QueueHandle_t sensorQueue;
 extern bool ledAutoEnabled;
 extern bool neoAutoEnabled;
 
+// Manual Mode Control Variables
+extern bool manualMode;
+extern bool manualLedState;
+extern unsigned long manualLedBlinkMs;
+extern String manualNeoColor;
+extern uint8_t manualNeoBrightness;
+extern unsigned long manualNeoBlinkMs;
+
 extern bool anomalyDetected;
 extern float anomalyScore;
 

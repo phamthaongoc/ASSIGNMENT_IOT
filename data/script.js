@@ -1,203 +1,680 @@
-// ==================== WEBSOCKET ====================
-var gateway = `ws://${window.location.hostname}/ws`;
-var websocket;
-let gaugeTemp, gaugeHumi;
+const MAX_POINTS = 20;
+const tempSeries = [];
+const humiSeries = [];
+const labels = [];
+let ws = null;
+let reconnectTimer = null;
+let ledAutoOn = false;
+let neoAutoOn = false;
+let isManualMode = false;
+let tempChart = null;
+let humiChart = null;
+let chartsEnabled = false;
 
-window.addEventListener('load', onLoad);
+const ids = {
+  wsStatus: "wsStatus",
+  wifiStatus: "wifiStatus",
+  mqttStatus: "mqttStatus",
+  timeStatus: "timeStatus",
+  temperature: "temperature",
+  humidity: "humidity",
+  tempHint: "tempHint",
+  systemState: "systemState",
+  aiResult: "aiResult",
+  anomalyScore: "anomalyScore",
+  actuatorState: "actuatorState",
+  rssi: "rssi",
+  freeHeap: "freeHeap",
+  ipAddress: "ipAddress",
+  statusWifi: "statusWifi",
+  statusMqtt: "statusMqtt",
+  lastTelemetry: "lastTelemetry",
+  nodeRole: "nodeRole",
+  nodeRoleDiag: "nodeRoleDiag",
+  connectionState: "connectionState",
+  rssiDiag: "rssiDiag",
+  localIp: "localIp",
+  freeHeapDiag: "freeHeapDiag",
+  chipTemp: "chipTemp",
+  mqttServer: "mqttServer",
+  lastTelemetryDiag: "lastTelemetryDiag",
+  littlefsUsed: "littlefsUsed",
+  littlefsTotal: "littlefsTotal",
+  littlefsUsage: "littlefsUsage",
+  jsonPreview: "jsonPreview",
+  logBox: "logBox",
+  historyBox: "historyBox",
+  trafficRed: "trafficRed",
+  trafficYellow: "trafficYellow",
+  trafficGreen: "trafficGreen",
+};
 
-function onLoad(event) {
-    initGauges();       // ✅ thêm dòng này
-    initWebSocket();
-    renderRelays();
+const el = (id) => document.getElementById(id);
+
+function addLog(message) {
+  const box = el(ids.logBox);
+  if (!box) return;
+  const item = document.createElement("div");
+  item.className = "log-item";
+  item.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+  box.prepend(item);
+  while (box.children.length > 60) {
+    box.removeChild(box.lastChild);
+  }
 }
 
-function onOpen(event) {
-    console.log('Connection opened');
+function addHistory(message) {
+  const box = el(ids.historyBox);
+  if (!box) return;
+  const item = document.createElement("div");
+  item.className = "history-item";
+  item.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+  box.prepend(item);
+  while (box.children.length > 40) {
+    box.removeChild(box.lastChild);
+  }
 }
 
-function onClose(event) {
-    console.log('Connection closed');
-    setTimeout(initWebSocket, 2000);
+function safeSetText(id, value) {
+  const node = el(id);
+  if (node) node.textContent = value;
 }
 
-function initWebSocket() {
-    console.log('Trying to open a WebSocket connection…');
-    websocket = new WebSocket(gateway);
-    websocket.onopen = onOpen;
-    websocket.onclose = onClose;
-    websocket.onmessage = onMessage;
+function setPill(element, connectedText, disconnectedText, connected) {
+  if (!element) return;
+  element.textContent = connected ? connectedText : disconnectedText;
+  element.classList.toggle("connected", connected);
+  element.classList.toggle("disconnected", !connected);
 }
 
-function Send_Data(data) {
-    if (websocket && websocket.readyState === WebSocket.OPEN) {
-        websocket.send(data);
-        console.log("📤 Gửi:", data);
-    } else {
-        console.warn("⚠️ WebSocket chưa sẵn sàng!");
-        alert("⚠️ WebSocket chưa kết nối!");
+function setStateBadge(element, state) {
+  if (!element) return;
+  const normalized = String(state ?? "NORMAL").toUpperCase();
+  element.textContent = normalized;
+  element.className = "state-badge";
+  if (normalized.includes("CRITICAL") || normalized.includes("RED") || normalized.includes("ANOMALY")) {
+    element.classList.add("critical");
+  } else if (normalized.includes("WARNING") || normalized.includes("YELLOW")) {
+    element.classList.add("warning");
+  } else if (normalized.includes("AUTO")) {
+    element.classList.add("auto");
+  } else {
+    element.classList.add("normal");
+  }
+}
+
+function inferSystemState(temp) {
+  if (temp >= 60) return "CRITICAL";
+  if (temp >= 30) return "WARNING";
+  return "NORMAL";
+}
+
+function setTrafficLightState(state) {
+  const normalized = String(state ?? "AUTO").toUpperCase();
+  const red = el(ids.trafficRed);
+  const yellow = el(ids.trafficYellow);
+  const green = el(ids.trafficGreen);
+  if (red) red.classList.toggle("active", normalized === "RED");
+  if (yellow) yellow.classList.toggle("active", normalized === "YELLOW");
+  if (green) green.classList.toggle("active", normalized === "GREEN");
+  setStateBadge(el(ids.actuatorState), normalized);
+}
+
+function createChart(canvasId, label, borderColor) {
+  const canvas = el(canvasId);
+  if (!canvas || typeof Chart === "undefined") return null;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  return new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data: [],
+        borderColor,
+        backgroundColor: borderColor.replace("rgb", "rgba").replace(")", ", 0.12)"),
+        fill: true,
+        tension: 0.35,
+        pointRadius: 2,
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: {
+        legend: { display: false },
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: false, grid: { color: "rgba(15, 23, 42, 0.08)" } },
+      },
+    },
+  });
+}
+
+function drawFallbackChart(canvasId, data, color, label) {
+  const canvas = el(canvasId);
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext("2d");
+  const width = canvas.clientWidth || 360;
+  const height = 260;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.height = `${height}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#f8fbff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, height - 40);
+  ctx.lineTo(width - 20, height - 40);
+  ctx.stroke();
+  ctx.fillStyle = "#6b7b92";
+  ctx.font = "14px Inter, sans-serif";
+  ctx.fillText(label + " (fallback)", 20, 26);
+  const validValues = data.filter((value) => Number.isFinite(value));
+  if (validValues.length === 0) {
+    ctx.fillText("No chart data available", 20, 56);
+    return;
+  }
+  const max = Math.max(...validValues);
+  const min = Math.min(...validValues);
+  const range = Math.max(1, max - min);
+  const points = data.map((value, index) => {
+    if (!Number.isFinite(value)) return null;
+    const x = 20 + (index / Math.max(data.length - 1, 1)) * (width - 40);
+    const y = 40 + ((max - value) / range) * (height - 80);
+    return { x, y };
+  }).filter((point) => point !== null);
+  if (points.length > 1) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      if (index === 0) ctx.moveTo(point.x, point.y);
+      else ctx.lineTo(point.x, point.y);
+    });
+    ctx.stroke();
+  }
+  points.forEach((point) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function initCharts() {
+  if (typeof Chart !== "undefined" && el("tempChart") && el("humiChart")) {
+    tempChart = createChart("tempChart", "Temperature (°C)", "rgb(47, 139, 230)");
+    humiChart = createChart("humiChart", "Humidity (%)", "rgb(20, 184, 166)");
+    if (tempChart && humiChart) {
+      chartsEnabled = true;
+      return;
     }
+  }
+  chartsEnabled = false;
+  addLog("Chart.js unavailable, fallback mode enabled");
+  drawFallbackChart("tempChart", [], "rgb(47, 139, 230)", "Temperature");
+  drawFallbackChart("humiChart", [], "rgb(20, 184, 166)", "Humidity");
 }
 
-function onMessage(event) {
-    console.log("📩 Nhận:", event.data);
+function pushChartData(temp, humi) {
+  const timestamp = new Date().toLocaleTimeString();
+  labels.push(timestamp);
+  if (labels.length > MAX_POINTS) labels.shift();
+  tempSeries.push(Number.isFinite(temp) ? temp : null);
+  humiSeries.push(Number.isFinite(humi) ? humi : null);
+  if (tempSeries.length > MAX_POINTS) tempSeries.shift();
+  if (humiSeries.length > MAX_POINTS) humiSeries.shift();
+  if (chartsEnabled && tempChart && humiChart) {
+    tempChart.data.labels = labels;
+    tempChart.data.datasets[0].data = tempSeries;
+    humiChart.data.labels = labels;
+    humiChart.data.datasets[0].data = humiSeries;
+    tempChart.update();
+    humiChart.update();
+  } else {
+    drawFallbackChart("tempChart", tempSeries, "rgb(47, 139, 230)", "Temperature");
+    drawFallbackChart("humiChart", humiSeries, "rgb(20, 184, 166)", "Humidity");
+  }
+}
+
+function updateDiagnostics(data) {
+  if (typeof data.nodeRole !== "undefined") {
+    safeSetText(ids.nodeRole, data.nodeRole);
+    safeSetText(ids.nodeRoleDiag, data.nodeRole);
+  }
+  if (typeof data.wifiConnected !== "undefined") {
+    const text = data.wifiConnected ? "Connected" : "Disconnected";
+    setPill(el(ids.wifiStatus), "WiFi Connected", "WiFi Disconnected", !!data.wifiConnected);
+    safeSetText(ids.statusWifi, text);
+    safeSetText(ids.connectionState, text);
+  }
+  if (typeof data.mqttConnected !== "undefined") {
+    const text = data.mqttConnected ? "Connected" : "Disconnected";
+    setPill(el(ids.mqttStatus), "MQTT Connected", "MQTT Disconnected", !!data.mqttConnected);
+    safeSetText(ids.statusMqtt, text);
+    safeSetText(ids.mqttServer, data.server ?? data.broker ?? "--");
+  }
+  if (typeof data.rssi !== "undefined") {
+    safeSetText(ids.rssi, `${data.rssi}`);
+    safeSetText(ids.rssiDiag, `${data.rssi}`);
+  }
+  if (typeof data.freeHeap !== "undefined") {
+    safeSetText(ids.freeHeap, `${data.freeHeap}`);
+    safeSetText(ids.freeHeapDiag, `${data.freeHeap}`);
+  }
+  if (typeof data.ipAddress !== "undefined") {
+    safeSetText(ids.ipAddress, data.ipAddress);
+    safeSetText(ids.localIp, data.ipAddress);
+  }
+  if (typeof data.localIp !== "undefined") {
+    safeSetText(ids.ipAddress, data.localIp);
+    safeSetText(ids.localIp, data.localIp);
+  }
+  if (typeof data.chipTemp !== "undefined") {
+    safeSetText(ids.chipTemp, `${data.chipTemp}`);
+  }
+  if (typeof data.littlefsUsed !== "undefined") {
+    safeSetText(ids.littlefsUsed, `${data.littlefsUsed}`);
+  }
+  if (typeof data.littlefsTotal !== "undefined") {
+    safeSetText(ids.littlefsTotal, `${data.littlefsTotal}`);
+  }
+  if (typeof data.littlefsUsed !== "undefined" && typeof data.littlefsTotal !== "undefined") {
+    const used = Number(data.littlefsUsed);
+    const total = Number(data.littlefsTotal);
+    if (Number.isFinite(used) && Number.isFinite(total) && total > 0) {
+      safeSetText(ids.littlefsUsage, `${((used / total) * 100).toFixed(1)}%`);
+    }
+  }
+  if (typeof data.lastTelemetry !== "undefined") {
+    safeSetText(ids.lastTelemetry, data.lastTelemetry);
+    safeSetText(ids.lastTelemetryDiag, data.lastTelemetry);
+  }
+  if (typeof data.server !== "undefined") {
+    safeSetText(ids.mqttServer, data.server);
+  }
+}
+
+function updateTelemetry(data) {
+  const temperature = Number(data.temperature ?? data.temp);
+  const humidity = Number(data.humidity ?? data.humi);
+
+  if (Number.isFinite(temperature)) {
+    safeSetText(ids.temperature, temperature.toFixed(1));
+    safeSetText(ids.tempHint, temperature >= 30 ? "Temperature warning" : "Temperature stable");
+  }
+  if (Number.isFinite(humidity)) {
+    safeSetText(ids.humidity, humidity.toFixed(1));
+  }
+
+  const systemState = data.systemState ?? data.currentState ?? data.state ?? (Number.isFinite(temperature) ? inferSystemState(temperature) : "NORMAL");
+  if (systemState) {
+    setStateBadge(el(ids.systemState), systemState);
+  }
+
+  let aiResult = data.aiResult;
+  if (typeof data.anomalyDetected !== "undefined") {
+    aiResult = data.anomalyDetected ? "ANOMALY" : "NORMAL";
+  }
+  if (aiResult) {
+    setStateBadge(el(ids.aiResult), aiResult);
+  }
+
+  if (typeof data.anomalyScore !== "undefined") {
+    const score = Number(data.anomalyScore);
+    safeSetText(ids.anomalyScore, Number.isFinite(score) ? score.toFixed(2) : data.anomalyScore);
+  }
+
+  const actuator = data.actuatorState ?? data.trafficLight;
+  if (actuator) {
+    setTrafficLightState(actuator);
+    safeSetText(ids.connectionState, "Active");
+  }
+
+  if (typeof data.wifiConnected !== "undefined") {
+    setPill(el(ids.wifiStatus), "WiFi Connected", "WiFi Disconnected", !!data.wifiConnected);
+    safeSetText(ids.statusWifi, data.wifiConnected ? "Connected" : "Disconnected");
+  }
+  if (typeof data.mqttConnected !== "undefined") {
+    setPill(el(ids.mqttStatus), "MQTT Connected", "MQTT Disconnected", !!data.mqttConnected);
+    safeSetText(ids.statusMqtt, data.mqttConnected ? "Connected" : "Disconnected");
+  }
+
+  if (typeof data.ipAddress !== "undefined") {
+    safeSetText(ids.ipAddress, data.ipAddress);
+  }
+  if (typeof data.localIp !== "undefined") {
+    safeSetText(ids.ipAddress, data.localIp);
+    safeSetText(ids.localIp, data.localIp);
+  }
+  if (typeof data.freeHeap !== "undefined") {
+    safeSetText(ids.freeHeap, `${data.freeHeap}`);
+  }
+  if (typeof data.rssi !== "undefined") {
+    safeSetText(ids.rssi, `${data.rssi}`);
+  }
+
+  updateDiagnostics(data);
+  const preview = JSON.stringify(data, null, 2);
+  safeSetText(ids.jsonPreview, preview);
+  addLog("Telemetry received");
+
+  if (Number.isFinite(temperature) || Number.isFinite(humidity)) {
+    pushChartData(Number.isFinite(temperature) ? temperature : null, Number.isFinite(humidity) ? humidity : null);
+  }
+}
+
+function connectWebSocket() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+
+  const url = `ws://${window.location.hostname}/ws`;
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    setPill(el(ids.wsStatus), "WS Connected", "WS Disconnected", true);
+    addLog("WebSocket connected");
+  };
+
+  ws.onclose = () => {
+    setPill(el(ids.wsStatus), "WS Connected", "WS Disconnected", false);
+    addLog("WebSocket disconnected, reconnecting...");
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connectWebSocket, 2000);
+  };
+
+  ws.onerror = () => {
+    addLog("WebSocket error");
+  };
+
+  ws.onmessage = (event) => {
     try {
-        var data = JSON.parse(event.data);
-
-        if (data.page === "sensor" || (data.temperature !== undefined && data.humidity !== undefined)) {
-            if (gaugeTemp) gaugeTemp.refresh(data.temperature);
-            if (gaugeHumi) gaugeHumi.refresh(data.humidity);
-        }
-
-    } catch (e) {
-        console.warn("Không phải JSON hợp lệ:", event.data);
+      const data = JSON.parse(event.data);
+      updateTelemetry(data);
+    } catch (err) {
+      addLog(`JSON parse error: ${err.message}`);
     }
+  };
 }
 
-// ==================== FIX GAUGE INIT ====================
-function initGauges() {
-    gaugeTemp = new JustGage({
-        id: "gauge_temp",
-        value: 26,
-        min: -10,
-        max: 50,
-        donut: true,
-        pointer: false,
-        gaugeWidthScale: 0.25,
-        gaugeColor: "transparent",
-        levelColorsGradient: true,
-        levelColors: ["#00BCD4", "#4CAF50", "#FFC107", "#F44336"]
+function sendJson(payload) {
+  const text = JSON.stringify(payload);
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    addLog(`Cannot send, WS disconnected: ${text}`);
+    return false;
+  }
+  ws.send(text);
+  return true;
+}
+
+function sendControlCommand(command, activity) {
+  if (sendJson(command)) {
+    addHistory(activity);
+    addLog(activity);
+  }
+}
+
+function handleTrafficClick(event) {
+  const state = event.target.dataset.traffic;
+  if (!state) return;
+  setTrafficLightState(state);
+  // Send command only if WS connected
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    sendControlCommand({ page: "control", device: "traffic_light", state }, `Traffic light => ${state}`);
+  } else {
+    addLog("Traffic light command not sent: WS disconnected");
+    addHistory(`Traffic light => ${state} (not sent)`);
+  }
+}
+
+function toggleAutoMode(name, isOn) {
+  const status = isOn ? "ON" : "OFF";
+  const payload = { page: "device", value: { name, status } };
+  if (sendJson(payload)) {
+    addHistory(`${name} ${status}`);
+    addLog(`${name} ${status}`);
+  }
+}
+
+function handleNeoSend() {
+  const colorInput = el("neoColor");
+  const brightnessInput = el("neoBrightness");
+  if (!colorInput || !brightnessInput) return;
+  const color = colorInput.value;
+  const brightness = Number(brightnessInput.value);
+  const payload = { page: "control", device: "neopixel", color, brightness };
+  sendControlCommand(payload, `NeoPixel => ${color} @ ${brightness}`);
+}
+
+function handleGpioSubmit(event) {
+  event.preventDefault();
+  const pinInput = el("gpioPin");
+  const modeInput = el("gpioMode");
+  const stateInput = el("gpioState");
+  const valueInput = el("gpioValue");
+  if (!pinInput || !modeInput || !stateInput || !valueInput) return;
+  const pin = Number(pinInput.value);
+  const mode = modeInput.value;
+  const state = stateInput.value;
+  const value = Number(valueInput.value);
+  let payload;
+  let activity;
+  if (mode === "PWM") {
+    payload = { page: "control", device: "gpio", pin, mode, value };
+    activity = `GPIO${pin} PWM => ${value}`;
+  } else {
+    payload = { page: "control", device: "gpio", pin, mode, state };
+    activity = `GPIO${pin} ${mode} => ${state}`;
+  }
+  sendControlCommand(payload, activity);
+}
+
+function handleConfigSave(event) {
+  event.preventDefault();
+  const ssidInput = el("ssid");
+  const passwordInput = el("wifiPassword");
+  const serverInput = el("server");
+  const portInput = el("port");
+  const tokenInput = el("token");
+  const apNameInput = el("apName");
+  const apPasswordInput = el("apPassword");
+  const sensorIntervalInput = el("sensorInterval");
+  const publishIntervalInput = el("publishInterval");
+  if (!ssidInput || !passwordInput || !serverInput || !portInput || !tokenInput) return;
+  const payload = {
+    page: "setting",
+    value: {
+      ssid: ssidInput.value.trim(),
+      password: passwordInput.value,
+      server: serverInput.value.trim(),
+      port: portInput.value.trim(),
+      token: tokenInput.value.trim(),
+      apName: apNameInput ? apNameInput.value.trim() : "",
+      apPassword: apPasswordInput ? apPasswordInput.value : "",
+      sensorInterval: sensorIntervalInput ? sensorIntervalInput.value.trim() : "",
+      publishInterval: publishIntervalInput ? publishIntervalInput.value.trim() : "",
+    },
+  };
+  if (sendJson(payload)) {
+    addHistory("Saved configuration");
+    addLog("Configuration sent");
+  }
+}
+
+function handleConnectClick() {
+  const ssidInput = el("ssid");
+  const passwordInput = el("wifiPassword");
+  const serverInput = el("server");
+  const portInput = el("port");
+  const tokenInput = el("token");
+  const apNameInput = el("apName");
+  const apPasswordInput = el("apPassword");
+  if (!ssidInput || !passwordInput || !serverInput || !portInput || !tokenInput) return;
+  const payload = {
+    page: "setting",
+    value: {
+      ssid: ssidInput.value.trim(),
+      password: passwordInput.value,
+      server: serverInput.value.trim(),
+      port: portInput.value.trim(),
+      token: tokenInput.value.trim(),
+      apName: apNameInput ? apNameInput.value.trim() : "",
+      apPassword: apPasswordInput ? apPasswordInput.value : "",
+      action: "connect",
+    },
+  };
+  if (sendJson(payload)) {
+    addHistory("Connect command sent");
+    addLog("Connect button pressed");
+  }
+}
+
+function handleScanWifi() {
+  addHistory("WiFi scan requested");
+  addLog("Scan WiFi requested");
+}
+
+function setModeDisplay() {
+  const displayEl = el("currentModeDisplay");
+  const autoBtn = el("autoModeBtn");
+  const manualBtn = el("manualModeBtn");
+  const ledCard = el("ledControlCard");
+  const neoCard = el("neoControlCard");
+  
+  if (displayEl) {
+    displayEl.textContent = isManualMode ? "MANUAL MODE ACTIVE" : "AUTO MODE ACTIVE";
+  }
+  
+  if (autoBtn) autoBtn.classList.toggle("active", !isManualMode);
+  if (manualBtn) manualBtn.classList.toggle("active", isManualMode);
+  
+  if (ledCard) ledCard.style.display = isManualMode ? "block" : "none";
+  if (neoCard) neoCard.style.display = isManualMode ? "block" : "none";
+}
+
+function handleModeSwitch(toManual) {
+  isManualMode = toManual;
+  setModeDisplay();
+  
+  const state = toManual ? "MANUAL" : "AUTO";
+  sendControlCommand({ page: "control", device: "mode", state }, `Switched to ${state} MODE`);
+}
+
+function handleApplyLedSettings() {
+  const stateInput = el("manualLedState");
+  const blinkInput = el("manualLedBlink");
+  
+  if (!stateInput || !blinkInput) return;
+  
+  const state = stateInput.value;
+  const blinkMs = Number(blinkInput.value);
+  
+  const payload = { page: "control", device: "led", state, blinkMs };
+  const activity = `LED ${state} blink ${blinkMs}ms`;
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    sendControlCommand(payload, activity);
+  } else {
+    addLog("LED command not sent: WS disconnected");
+    addHistory(`${activity} (not sent)`);
+  }
+}
+
+function handleApplyNeoSettings() {
+  const colorInput = el("manualNeoColor");
+  const brightnessInput = el("manualNeoBrightness");
+  const blinkInput = el("manualNeoBlink");
+  
+  if (!colorInput || !brightnessInput || !blinkInput) return;
+  
+  const color = colorInput.value;
+  const brightness = Number(brightnessInput.value);
+  const blinkMs = Number(blinkInput.value);
+  
+  const payload = { page: "control", device: "neopixel", color, brightness, blinkMs };
+  const activity = `NeoPixel ${color} brightness ${brightness} blink ${blinkMs}ms`;
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    sendControlCommand(payload, activity);
+  } else {
+    addLog("NeoPixel command not sent: WS disconnected");
+    addHistory(`${activity} (not sent)`);
+  }
+}
+
+function setPage(targetId) {
+  document.querySelectorAll(".page").forEach((section) => {
+    section.classList.toggle("active", section.id === targetId);
+  });
+  document.querySelectorAll(".nav-link").forEach((button) => {
+    button.classList.toggle("active", button.dataset.target === targetId);
+  });
+}
+
+function initNavigation() {
+  document.querySelectorAll(".nav-link").forEach((button) => {
+    button.addEventListener("click", () => setPage(button.dataset.target));
+  });
+}
+
+function updateClock() {
+  safeSetText(ids.timeStatus, new Date().toLocaleTimeString());
+}
+
+function initControls() {
+  initNavigation();
+  
+  // Mode control
+  const autoModeBtn = el("autoModeBtn");
+  const manualModeBtn = el("manualModeBtn");
+  const applyLedBtn = el("applyLedBtn");
+  const applyNeoBtn = el("applyNeoBtn");
+  const brightnessInput = el("manualNeoBrightness");
+  const brightnessValue = el("brightnessValue");
+  
+  if (autoModeBtn) autoModeBtn.addEventListener("click", () => handleModeSwitch(false));
+  if (manualModeBtn) manualModeBtn.addEventListener("click", () => handleModeSwitch(true));
+  if (applyLedBtn) applyLedBtn.addEventListener("click", handleApplyLedSettings);
+  if (applyNeoBtn) applyNeoBtn.addEventListener("click", handleApplyNeoSettings);
+  
+  // Update brightness display
+  if (brightnessInput && brightnessValue) {
+    brightnessInput.addEventListener("input", (e) => {
+      brightnessValue.textContent = e.target.value;
     });
+  }
+  
+  const neoSend = el("neoSend");
+  const gpioForm = el("gpioForm");
+  const configForm = el("configForm");
+  const connectBtn = el("connectBtn");
+  const scanWifi = el("scanWifi");
 
-    gaugeHumi = new JustGage({
-        id: "gauge_humi",
-        value: 60,
-        min: 0,
-        max: 100,
-        donut: true,
-        pointer: false,
-        gaugeWidthScale: 0.25,
-        gaugeColor: "transparent",
-        levelColorsGradient: true,
-        levelColors: ["#42A5F5", "#00BCD4", "#0288D1"]
-    });
+  if (gpioForm) gpioForm.addEventListener("submit", handleGpioSubmit);
+  if (configForm) configForm.addEventListener("submit", handleConfigSave);
+  if (connectBtn) connectBtn.addEventListener("click", handleConnectClick);
+  if (scanWifi) scanWifi.addEventListener("click", handleScanWifi);
+
+  document.querySelectorAll("[data-traffic]").forEach((button) => {
+    button.addEventListener("click", handleTrafficClick);
+  });
 }
 
-
-// ==================== UI NAVIGATION ====================
-let relayList = [
-    { id: 1, name: "Single LED Auto Mode", gpio: "LED_GPIO", state: true },
-    { id: 2, name: "NeoPixel Auto Mode", gpio: "NEO_PIN", state: true }
-];
-
-let deleteTarget = null;
-
-function showSection(id, event) {
-    document.querySelectorAll('.section').forEach(sec => sec.style.display = 'none');
-    document.getElementById(id).style.display = id === 'settings' ? 'flex' : 'block';
-    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-    event.currentTarget.classList.add('active');
-}
-
-
-// ==================== DEVICE FUNCTIONS ====================
-function openAddRelayDialog() {
-    document.getElementById('addRelayDialog').style.display = 'flex';
-}
-
-function closeAddRelayDialog() {
-    document.getElementById('addRelayDialog').style.display = 'none';
-}
-
-function saveRelay() {
-    const name = document.getElementById('relayName').value.trim();
-    const gpio = document.getElementById('relayGPIO').value.trim();
-
-    if (!name || !gpio) return alert("⚠️ Please fill all fields!");
-
-    relayList.push({ id: Date.now(), name, gpio, state: false });
-    renderRelays();
-    closeAddRelayDialog();
-}
-
-function renderRelays() {
-    const container = document.getElementById('relayContainer');
-    container.innerHTML = "";
-
-    relayList.forEach(r => {
-        const card = document.createElement('div');
-        card.className = 'device-card';
-
-        card.innerHTML = `
-        <i class="fa-solid fa-bolt device-icon"></i>
-        <h3>${r.name}</h3>
-        <p>GPIO: ${r.gpio}</p>
-        <button class="toggle-btn ${r.state ? 'on' : ''}" onclick="toggleRelay(${r.id})">
-            ${r.state ? 'ON' : 'OFF'}
-        </button>
-        <i class="fa-solid fa-trash delete-icon" onclick="showDeleteDialog(${r.id})"></i>
-        `;
-
-        container.appendChild(card);
-    });
-}
-
-function toggleRelay(id) {
-    const relay = relayList.find(r => r.id === id);
-
-    if (relay) {
-        relay.state = !relay.state;
-
-        const relayJSON = JSON.stringify({
-            page: "device",
-            value: {
-                name: relay.name,
-                status: relay.state ? "ON" : "OFF",
-                gpio: relay.gpio
-            }
-        });
-
-        Send_Data(relayJSON);
-        renderRelays();
-    }
-}
-
-function showDeleteDialog(id) {
-    deleteTarget = id;
-    document.getElementById('confirmDeleteDialog').style.display = 'flex';
-}
-
-function closeConfirmDelete() {
-    document.getElementById('confirmDeleteDialog').style.display = 'none';
-}
-
-function confirmDelete() {
-    relayList = relayList.filter(r => r.id !== deleteTarget);
-    renderRelays();
-    closeConfirmDelete();
-}
-
-
-// ==================== SETTINGS ====================
-document.getElementById("settingsForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-
-    const ssid = document.getElementById("ssid").value.trim();
-    const password = document.getElementById("password").value.trim();
-    const token = document.getElementById("token").value.trim();
-    const server = document.getElementById("server").value.trim();
-    const port = document.getElementById("port").value.trim();
-
-    const settingsJSON = JSON.stringify({
-        page: "setting",
-        value: {
-            ssid: ssid,
-            password: password,
-            token: token,
-            server: server,
-            port: port
-        }
-    });
-
-    Send_Data(settingsJSON);
-    alert("✅ Cấu hình đã được gửi đến thiết bị!");
+window.addEventListener("DOMContentLoaded", () => {
+  initCharts();
+  initControls();
+  connectWebSocket();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setTrafficLightState("AUTO");
+  setStateBadge(el(ids.systemState), "NORMAL");
+  setStateBadge(el(ids.aiResult), "NORMAL");
+  addLog("Dashboard loaded");
 });

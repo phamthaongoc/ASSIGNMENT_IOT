@@ -223,4 +223,4 @@
  C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/libraries/Update/src/Update.h \
  C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/cores/esp32/MD5Builder.h \
  C:/Users/Thao\ Ngoc/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/esp_rom/include/esp_rom_md5.h \
- include/global.h
+ include/global.h include/led_blinky.h

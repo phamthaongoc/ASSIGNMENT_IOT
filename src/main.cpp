@@ -46,8 +46,7 @@ void setup()
 
   Serial.println("✅ All queues and semaphores created");
 
-  // Initialize config system
-  check_info_File(0);
+  bool configValid = check_info_File(0);
 
 #if DEVICE_ROLE == NODE_SENSOR
   Serial.println("\n🔷 Device Mode: SENSOR NODE");
@@ -58,16 +57,32 @@ void setup()
   xTaskCreate(temp_humi_monitor2, "Task TEMP HUMI Monitor", 2048, NULL, 2, NULL);
   xTaskCreate(lcd_display_task, "LCD Display Task", 2048, NULL, 2, NULL);
   xTaskCreate(tiny_ml_task, "Tiny ML Task", 8192, NULL, 2, NULL);
-  xTaskCreate(coreiot_task, "CoreIOT Task", 4096, NULL, 2, NULL);
 
 #elif DEVICE_ROLE == NODE_ACTUATOR
   Serial.println("\n🔴 Device Mode: ACTUATOR NODE");
   Serial.println("🚦 Starting traffic light setup...\n");
   
   setupTrafficLight();
-  xTaskCreate(coreiot_task, "CoreIOT Task", 4096, NULL, 2, NULL);
-
 #endif
+
+  if (configValid)
+  {
+    if (Wifi_reconnect())
+    {
+      Serial.println("Starting CoreIOT/MQTT...");
+      xTaskCreate(coreiot_task, "CoreIOT Task", 4096, NULL, 2, NULL);
+      Webserver_reconnect();
+    }
+    else
+    {
+      Webserver_reconnect();
+    }
+  }
+  else
+  {
+    startAP();
+    Webserver_reconnect();
+  }
 
   xTaskCreate(Task_Toogle_BOOT, "Task_Toogle_BOOT", 4096, NULL, 2, NULL);
   

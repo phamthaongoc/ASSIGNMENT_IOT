@@ -2,38 +2,49 @@
 
 void Load_info_File()
 {
+  WIFI_SSID = "";
+  WIFI_PASS = "";
+  CORE_IOT_TOKEN = "";
+  CORE_IOT_SERVER = "";
+  CORE_IOT_PORT = "";
+
   File file = LittleFS.open("/info.dat", "r");
   if (!file)
   {
-    Serial.println("❌ /info.dat not found - config not loaded yet");
+    Serial.println("/info.dat not found");
     return;
   }
+
   DynamicJsonDocument doc(4096);
   DeserializationError error = deserializeJson(doc, file);
   if (error)
   {
-    Serial.print(F("❌ deserializeJson() failed: "));
+    Serial.print(F("deserializeJson() failed: "));
     Serial.println(error.c_str());
+    file.close();
+    return;
   }
-  else
-  {
-    // FIX: Use .as<String>() instead of strdup() - strdup() returns char* not String!
-    WIFI_SSID = doc["WIFI_SSID"].as<String>();
-    WIFI_PASS = doc["WIFI_PASS"].as<String>();
-    CORE_IOT_TOKEN = doc["CORE_IOT_TOKEN"].as<String>();
-    CORE_IOT_SERVER = doc["CORE_IOT_SERVER"].as<String>();
-    CORE_IOT_PORT = doc["CORE_IOT_PORT"].as<String>();
-    
-    // Print debug info after loading
-    Serial.println("\n===== CONFIG LOADED FROM /info.dat =====");
-    Serial.print("WIFI_SSID: "); Serial.println(WIFI_SSID);
-    Serial.print("WIFI_PASS length: "); Serial.println(WIFI_PASS.length());
-    Serial.print("CORE_IOT_SERVER: "); Serial.println(CORE_IOT_SERVER);
-    Serial.print("CORE_IOT_PORT: "); Serial.println(CORE_IOT_PORT);
-    Serial.print("CORE_IOT_TOKEN length: "); Serial.println(CORE_IOT_TOKEN.length());
-    Serial.println("========================================\n");
-  }
+
+  WIFI_SSID = doc["WIFI_SSID"].as<String>();
+  WIFI_PASS = doc["WIFI_PASS"].as<String>();
+  CORE_IOT_TOKEN = doc["CORE_IOT_TOKEN"].as<String>();
+  CORE_IOT_SERVER = doc["CORE_IOT_SERVER"].as<String>();
+  CORE_IOT_PORT = doc["CORE_IOT_PORT"].as<String>();
   file.close();
+
+  if (WIFI_SSID.isEmpty() || WIFI_PASS.isEmpty() || CORE_IOT_TOKEN.isEmpty() || CORE_IOT_SERVER.isEmpty() || CORE_IOT_PORT.isEmpty())
+  {
+    Serial.println("No valid config in /info.dat");
+    return;
+  }
+
+  Serial.println("CONFIG LOADED FROM /info.dat");
+  Serial.print("WIFI_SSID: "); Serial.println(WIFI_SSID);
+  Serial.print("WIFI_PASS length: "); Serial.println(WIFI_PASS.length());
+  Serial.print("CORE_IOT_SERVER: "); Serial.println(CORE_IOT_SERVER);
+  Serial.print("CORE_IOT_PORT: "); Serial.println(CORE_IOT_PORT);
+  Serial.print("CORE_IOT_TOKEN length: "); Serial.println(CORE_IOT_TOKEN.length());
+  Serial.println("========================================\n");
 }
 
 void Delete_info_File()
@@ -47,21 +58,13 @@ void Delete_info_File()
 
 void Save_info_File(String wifi_ssid, String wifi_pass, String CORE_IOT_TOKEN, String CORE_IOT_SERVER, String CORE_IOT_PORT)
 {
-  // Validate input
-  if (wifi_ssid.isEmpty() || CORE_IOT_TOKEN.isEmpty() || CORE_IOT_SERVER.isEmpty() || CORE_IOT_PORT.isEmpty())
+  if (wifi_ssid.isEmpty() || wifi_pass.isEmpty() || CORE_IOT_TOKEN.isEmpty() || CORE_IOT_SERVER.isEmpty() || CORE_IOT_PORT.isEmpty())
   {
-    Serial.println("❌ ERROR: Cannot save config - missing SSID, Token, Server, or Port!");
+    Serial.println("❌ ERROR: Cannot save config - missing SSID, PASS, Token, Server, or Port!");
     return;
   }
 
-  Serial.println("\n===== SAVING CONFIG TO /info.dat =====");
-  Serial.print("WIFI_SSID: "); Serial.println(wifi_ssid);
-  Serial.print("WIFI_PASS length: "); Serial.println(wifi_pass.length());
-  Serial.print("CORE_IOT_TOKEN length: "); Serial.println(CORE_IOT_TOKEN.length());
-  Serial.print("CORE_IOT_SERVER: "); Serial.println(CORE_IOT_SERVER);
-  Serial.print("CORE_IOT_PORT: "); Serial.println(CORE_IOT_PORT);
-  Serial.println("=======================================");
-
+  Serial.println("Saving config to /info.dat");
   DynamicJsonDocument doc(4096);
   doc["WIFI_SSID"] = wifi_ssid;
   doc["WIFI_PASS"] = wifi_pass;
@@ -70,19 +73,19 @@ void Save_info_File(String wifi_ssid, String wifi_pass, String CORE_IOT_TOKEN, S
   doc["CORE_IOT_PORT"] = CORE_IOT_PORT;
 
   File configFile = LittleFS.open("/info.dat", "w");
-  if (configFile)
-  {
-    serializeJson(doc, configFile);
-    configFile.close();
-    Serial.println("✅ Config saved successfully to /info.dat");
-    Serial.println("🔄 Restarting ESP32...\n");
-    delay(500);
-    ESP.restart();
-  }
-  else
+  if (!configFile)
   {
     Serial.println("❌ ERROR: Unable to open /info.dat for writing!");
+    return;
   }
+
+  serializeJson(doc, configFile);
+  configFile.close();
+
+  Serial.println("Config saved successfully");
+  Serial.println("Restarting ESP32");
+  delay(500);
+  ESP.restart();
 }
 
 bool check_info_File(bool check)
@@ -100,14 +103,10 @@ bool check_info_File(bool check)
     Load_info_File();
   }
   
-  if (WIFI_SSID.isEmpty() && WIFI_PASS.isEmpty())
+  bool validConfig = !WIFI_SSID.isEmpty() && !WIFI_PASS.isEmpty() && !CORE_IOT_TOKEN.isEmpty() && !CORE_IOT_SERVER.isEmpty() && !CORE_IOT_PORT.isEmpty();
+  if (!validConfig)
   {
-    Serial.println("❌ WiFi config is empty - no SSID/PASS saved");
-    if (!check)
-    {
-      Serial.println("📱 Starting AP mode for initial configuration...\n");
-      startAP();
-    }
+    Serial.println("No valid config");
     return false;
   }
   
