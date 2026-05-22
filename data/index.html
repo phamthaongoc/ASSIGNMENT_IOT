@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CORE IOT - AI Environment Monitor</title>
+  <title>CORE IOT - TinyML Environment Monitor</title>
   <link rel="stylesheet" href="/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
   <aside class="sidebar">
     <div class="sidebar-brand">
       <div class="brand-mark">CI</div>
       <div>
         <div class="brand-name">CORE IOT</div>
-        <div class="brand-sub">AI Environment Monitor</div>
+        <div class="brand-sub">TinyML Environment Monitor</div>
       </div>
     </div>
 
@@ -52,20 +53,20 @@
       <div class="page-head">
         <div>
           <h1>Dashboard</h1>
-          <p>Realtime monitoring for AI environment system.</p>
+          <p>Realtime monitoring, TinyML forecasting, and proactive control.</p>
         </div>
-        <div class="page-tag">Realtime data, TinyML and system status</div>
+        <div class="page-tag">Realtime data, TinyML forecast, early warning</div>
       </div>
 
-      <div class="grid cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:18px;">
+      <div class="grid cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:18px;">
         <article class="card metric-card">
-          <div class="metric-title">Temperature</div>
-          <div class="metric-value"><span id="temperature">--</span><small>�C</small></div>
+          <div class="metric-title">Current Temperature</div>
+          <div class="metric-value"><span id="temperature">--</span><small>°C</small></div>
           <div class="metric-note" id="tempHint">Awaiting sensor data</div>
         </article>
 
         <article class="card metric-card">
-          <div class="metric-title">Humidity</div>
+          <div class="metric-title">Current Humidity</div>
           <div class="metric-value"><span id="humidity">--</span><small>%</small></div>
           <div class="metric-note">Realtime humidity</div>
         </article>
@@ -73,25 +74,43 @@
         <article class="card metric-card">
           <div class="metric-title">System State</div>
           <div id="systemState" class="state-badge normal">NORMAL</div>
-          <div class="metric-note">Environment condition</div>
+          <div class="metric-note">Current environment condition</div>
         </article>
 
         <article class="card metric-card">
-          <div class="metric-title">AI Result</div>
-          <div id="aiResult" class="state-badge normal">NORMAL</div>
-          <div class="metric-note">Anomaly detection</div>
+          <div class="metric-title">Forecast Risk</div>
+          <div id="aiResult" class="state-badge normal">WARMUP</div>
+          <div class="metric-note">Prediction-based risk level</div>
         </article>
 
         <article class="card metric-card">
-          <div class="metric-title">Anomaly Score</div>
-          <div class="metric-value"><span id="anomalyScore">--</span></div>
-          <div class="metric-note">Model confidence</div>
+          <div class="metric-title">Predicted Temp 1h</div>
+          <div class="metric-value"><span id="predictedTemp1h">--</span></div>
+          <div class="metric-note">TinyML forecast after 1 hour</div>
         </article>
 
         <article class="card metric-card">
-          <div class="metric-title">Actuator State</div>
-          <div id="actuatorState" class="state-badge auto">AUTO</div>
-          <div class="metric-note">Traffic light output</div>
+          <div class="metric-title">Predicted Humi 1h</div>
+          <div class="metric-value"><span id="predictedHumi1h">--</span></div>
+          <div class="metric-note">TinyML forecast after 1 hour</div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-title">Recommendation</div>
+          <div class="metric-value small"><span id="recommendation">Waiting for forecast data</span></div>
+          <div class="metric-note">Suggested proactive action</div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-title">Auto Action</div>
+          <div id="actuatorState" class="state-badge auto">NONE</div>
+          <div class="metric-note">Actuator decision from forecast</div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-title">Early Warning</div>
+          <div id="earlyWarning" class="state-badge normal">NO</div>
+          <div class="metric-note">Forecast warning status</div>
         </article>
 
         <article class="card metric-card">
@@ -248,7 +267,7 @@
           <div class="card-header">
             <div>
               <h2>Traffic Light</h2>
-              <p>Select a light state</p>
+              <p>Forecast risk indicator and manual control</p>
             </div>
           </div>
           <div class="traffic-panel">
@@ -265,6 +284,7 @@
             </div>
           </div>
         </article>
+
         <article class="card" style="min-width:320px;">
           <div class="card-header">
             <div>
@@ -305,7 +325,7 @@
         <div class="card-header">
           <div>
             <h2>Activity History</h2>
-            <p>Recent control commands</p>
+            <p>Recent control commands and TinyML forecast decisions</p>
           </div>
         </div>
         <div id="historyBox" class="history-box"></div>
@@ -419,12 +439,18 @@
       </div>
 
       <article class="card about-card">
-        <p>CORE IOT - AI Environment Monitor is built for ESP32 with AsyncWebServer and LittleFS. This dashboard supports realtime telemetry, anomaly detection, actuator control, and configuration through a WebSocket endpoint at <code>/ws</code>.</p>
+        <p>
+          CORE IOT - TinyML Environment Monitor is built for ESP32 with AsyncWebServer and LittleFS.
+          The system reads temperature and humidity in realtime, runs a lightweight TinyML forecasting
+          model on the edge, predicts environmental conditions after 1 hour, and suggests proactive actions.
+        </p>
         <ul>
-          <li>No React/Vue/Bootstrap</li>
-          <li>Only HTML/CSS/vanilla JavaScript</li>
-          <li>Chart.js CDN is optional and not required for basic UI</li>
-          <li>Compatible with ESP32 and optimized for small storage</li>
+          <li>Realtime temperature and humidity monitoring</li>
+          <li>TinyML forecasting on ESP32</li>
+          <li>Forecast risk: SAFE, WARNING, DANGER, EXTREME</li>
+          <li>Proactive recommendation and actuator decision</li>
+          <li>WebSocket endpoint at <code>/ws</code></li>
+          <li>No React/Vue/Bootstrap, only HTML/CSS/vanilla JavaScript</li>
         </ul>
       </article>
     </section>

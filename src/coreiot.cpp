@@ -178,11 +178,15 @@ void coreiot_task(void *pvParameters){
 
         if (xQueuePeek(sensorQueue, &data, 0) == pdTRUE) {
           String payload = "{\"temperature\":" + String(data.temperature, 1) +
-           ",\"humidity\":" + String(data.humidity, 1) +
-           ",\"anomalyScore\":" + String(anomalyScore, 3) +
-           ",\"anomalyDetected\":" + String(anomalyDetected ? "true" : "false") +
-           ",\"nodeRole\":\"sensor\"" +
-           "}";
+          ",\"humidity\":" + String(data.humidity, 1) +
+          ",\"predictedTemp1h\":" + String(predictedTemp1h, 1) +
+          ",\"predictedHumi1h\":" + String(predictedHumi1h, 1) +
+          ",\"forecastRisk\":\"" + forecastRisk + "\"" +
+          ",\"recommendation\":\"" + recommendation + "\"" +
+          ",\"autoAction\":\"" + autoAction + "\"" +
+          ",\"earlyWarning\":" + String(earlyWarning ? "true" : "false") +
+          ",\"nodeRole\":\"sensor\"" +
+          "}";
 
           if (client.publish("v1/devices/me/telemetry", payload.c_str())) {
             publishCount++;

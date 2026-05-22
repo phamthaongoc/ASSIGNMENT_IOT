@@ -56,4 +56,12 @@ extern unsigned long manualNeoBlinkMs;
 extern bool anomalyDetected;
 extern float anomalyScore;
 
+extern float predictedTemp1h;
+extern float predictedHumi1h;
+extern bool earlyWarning;
+
+extern String forecastRisk;
+extern String recommendation;
+extern String autoAction;
+
 #endif

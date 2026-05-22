@@ -43,3 +43,12 @@ unsigned long manualNeoBlinkMs = 0;
 
 bool anomalyDetected = false;
 float anomalyScore = 0.0;
+
+
+float predictedTemp1h = 0.0;
+float predictedHumi1h = 0.0;
+bool earlyWarning = false;
+
+String forecastRisk = "SAFE";
+String recommendation = "No action needed";
+String autoAction = "NONE";
